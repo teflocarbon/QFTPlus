@@ -56,6 +56,9 @@ public sealed class TrackingModule : ExtTrackingModule
     private bool _steamLinkPortConflict;
     private readonly SteamLinkState _steamLink = new();
     private readonly byte[] _steamLinkBytes = new byte[StateBytes];
+    private TeflocastState? _teflocast;
+    private readonly byte[] _teflocastBytes = new byte[StateBytes];
+    private (uint, uint, uint, bool)? _teflocastLogged;
     private IPEndPoint _labelsEndpoint = new(IPAddress.Loopback, 27274);
     private static readonly JsonSerializerOptions LabelJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private UdpClient? _labelSocket;
@@ -141,11 +144,14 @@ public sealed class TrackingModule : ExtTrackingModule
         _runtimeSocket = Bind(RuntimePort, "Could not bind QFT+ port {Port}; factory tracking remains available");
         _steamLinkRetryAt = 0;
         EnsureSteamLink(Environment.TickCount64);
+        _teflocast = new TeflocastState();
+        _teflocast.Claim(_needsEye, _needsExpression);
+        WakeOnPackets(_teflocast.Socket);
         TryOpenMap(Environment.TickCount64);
         _labelSocket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         StartLocalRuntime();
         Logger.LogInformation(
-            "Quest Pro Virtual Desktop / Steam Link bridge initialized (eye={Eye}, face={Face}); " +
+            "Quest Pro Virtual Desktop / Steam Link / Teflocast bridge initialized (eye={Eye}, face={Face}); " +
             "custom gaze falls back to the active streaming app after {Timeout} ms",
             _needsEye, _needsExpression, GazeTimeoutMs);
         return (_needsEye, _needsExpression);
@@ -278,6 +284,7 @@ public sealed class TrackingModule : ExtTrackingModule
             _nativeFace?.Dispose();
             _runtimeSocket?.Dispose();
             _steamLinkSocket?.Dispose();
+            _teflocast?.Dispose();
             _labelSocket?.Dispose();
             _headset.Dispose();
             if (_needsEye) ResetPupilDilation();
@@ -452,18 +459,34 @@ public sealed class TrackingModule : ExtTrackingModule
     private bool TryReadState(long now)
     {
         if (_headset.CopyTo(_second, now)) return true;
+        bool teflocast = PollTeflocast(now);
         Receive(_steamLinkSocket, 512, now);
-        bool steamLink = _steamLink.CopyTo(_steamLinkBytes, now);
-        bool vd = TryReadVirtualDesktop(now);
-        if (steamLink) _steamLinkBytes.CopyTo(_second, 0);
-        string source = steamLink ? "Steam Link" : vd ? "Virtual Desktop" : "waiting for tracking";
+        bool steamLink = !teflocast && _steamLink.CopyTo(_steamLinkBytes, now);
+        bool vd = !teflocast && !steamLink && TryReadVirtualDesktop(now);
+        if (teflocast) _teflocastBytes.CopyTo(_second, 0);
+        else if (steamLink) _steamLinkBytes.CopyTo(_second, 0);
+        string source = teflocast ? "Teflocast" : steamLink ? "Steam Link" : vd ? "Virtual Desktop" : "waiting for tracking";
         if (source != _source)
         {
             _source = source;
             Logger?.LogInformation("QFT+ factory source: {Source}", source);
         }
-        if (steamLink || vd) SendLabels(source);
-        return steamLink || vd;
+        if (teflocast || steamLink || vd) SendLabels(source);
+        return teflocast || steamLink || vd;
+    }
+
+    private bool PollTeflocast(long now)
+    {
+        if (_teflocast is null) return false;
+        _teflocast.SayHello(now);
+        _teflocast.Poll(now);
+        if (_teflocast.AppState is { } app && app != _teflocastLogged)
+        {
+            _teflocastLogged = app;
+            Logger?.LogInformation("Teflocast: {Streaming}; headset tracking available {Available}, permitted {Permitted}, running {Running} (1 eyes, 2 face)",
+                app.Streaming ? "streaming" : "not streaming", app.Available, app.Permitted, app.Running);
+        }
+        return _teflocast.CopyTo(_teflocastBytes, now);
     }
 
     private void AcceptHeadset(long now)

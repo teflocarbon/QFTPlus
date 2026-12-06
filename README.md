@@ -24,6 +24,7 @@ Removing QFT+ Headset through Windows backs up settings and calibration to `%LOC
 - After each headset restart, connect USB once to restore Wi-Fi access.
 - Use a trusted network. Wi-Fi setup allows ADB access to the headset.
 - Use QFT+'s VRCFT module. Disable the standalone SteamLink module to avoid a port 9015 conflict.
+- **Teflocast:** stream with Teflocast and turn on eye and face tracking in its Tracking settings. The QFT+ module reads Teflocast's tracking from its app on this PC, ahead of Steam Link and Virtual Desktop. Uninstall the Teflocast module in VRCFT, so that only QFT+ receives it.
 - Hybrid hand/controller tracking needs Virtual Desktop. It is experimental.
 - Separate eye tracking was tested on firmware `51483620027600340`.
 - For controller battery levels in SteamVR, install the QFT+ driver under **Settings → Controllers** and start tracking. Readings refresh every five seconds; no additional Magisk module is needed.

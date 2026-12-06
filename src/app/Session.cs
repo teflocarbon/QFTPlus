@@ -328,7 +328,8 @@ internal sealed class Session
     }
     static void OpenVrApps(bool face)
     {
-        if(!SteamVr.IsSteamLink&&!Processes.Running("VirtualDesktop.Streamer")&&File.Exists(SetupService.VirtualDesktopStreamer))Process.Start(new ProcessStartInfo(SetupService.VirtualDesktopStreamer){UseShellExecute=true})?.Dispose();
+        // A Teflocast stream needs no other streamer; its app is teflocast-gui.
+        if(!SteamVr.IsSteamLink&&!Processes.Running("teflocast-gui")&&!Processes.Running("VirtualDesktop.Streamer")&&File.Exists(SetupService.VirtualDesktopStreamer))Process.Start(new ProcessStartInfo(SetupService.VirtualDesktopStreamer){UseShellExecute=true})?.Dispose();
         OpenSteam("250820", "vrserver");
         if (face) OpenSteam("3329480", "VRCFaceTracking");
     }
