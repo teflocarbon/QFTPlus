@@ -2,8 +2,7 @@
   "ModuleId": "c2541113-e1d1-4f5d-9c8e-c2c6fda90cf0",
   "ModuleName": "QFT+",
   "AuthorName": "Yeusepe",
-  "Version": "0.4.0-rc.36",
+  "Version": "0.4.0-rc.39-teflocast.1",
   "DllFileName": "Qpro.GazeBridge.dll",
-  "ModulePageUrl": "https://github.com/Yeusepe/QFTPlus#standalone-vrcfacetracking-module",
-  "DownloadUrl": "https://github.com/Yeusepe/QFTPlus/releases/download/v0.4.0-rc.36/QFT-Plus-VRCFT-0.4.0-rc.36.zip"
+  "ModulePageUrl": "https://github.com/teflocarbon/QFTPlus/tree/teflocast-source"
 }
